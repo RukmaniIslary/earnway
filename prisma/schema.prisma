@@ -1,0 +1,213 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum Plan {
+  STANDARD
+  PRO
+}
+
+enum ViewOutcome {
+  PENDING
+  COUNTED
+  REPEAT_VIEW
+  SELF_VIEW
+  VISITOR_LIMIT
+  IP_LIMIT
+  USER_DAILY_LIMIT
+  BOT_SIGNATURE
+  PROXY_OR_VPN
+  LINK_DISABLED
+  LINK_MISSING
+}
+
+enum LedgerType {
+  EARNING_HELD
+  HOLD_RELEASED
+  WITHDRAWAL_REQUESTED
+  WITHDRAWAL_REJECTED
+  WITHDRAWAL_PAID
+  ADMIN_ADJUSTMENT
+}
+
+enum WithdrawalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PAID
+}
+
+enum ReportCategory {
+  PHISHING
+  MALWARE
+  ADULT_CONTENT
+  SPAM
+  COPYRIGHT
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id              String   @id @onCreate(cuid(2))
+  telegramId      String   @unique
+  username        String?
+  firstName       String?
+  lastName        String?
+  photoUrl        String?
+  role            UserRole @default(USER)
+  banned          Boolean  @default(false)
+  banReason       String?
+  balanceUsd      Decimal(precision: 14, scale: 6) @default(0)
+  pendingUsd      Decimal(precision: 14, scale: 6) @default(0)
+  lifetimeUsd     Decimal(precision: 14, scale: 6) @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       temporal.UpdatedAt
+
+  links       Link[]
+  withdrawals Withdrawal[]
+  ledger      LedgerEntry[]
+  sessions    Session[]
+
+  @@index([role])
+}
+
+model Session {
+  id        String   @id @onCreate(cuid(2))
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  ipHash    String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Link {
+  id         String   @id @onCreate(cuid(2))
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  code        String   @unique
+  destination String
+  title       String?
+  plan        Plan     @default(STANDARD)
+  disabled    Boolean  @default(false)
+  viewsTotal  Int      @default(0)
+  viewsValid  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   temporal.UpdatedAt
+
+  views   View[]
+  reports AbuseReport[]
+
+  @@index([ownerId, createdAt])
+  @@index([code])
+}
+
+model View {
+  id           String      @id @onCreate(cuid(2))
+  linkId       String
+  link         Link        @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  visitorId    String
+  ipHash       String
+  userAgentHash String?
+  outcome      ViewOutcome @default(PENDING)
+  counted      Boolean     @default(false)
+  reason       String?
+  createdAt    DateTime    @default(now())
+
+  @@unique([linkId, visitorId])
+  @@index([ipHash, createdAt])
+  @@index([counted, createdAt])
+}
+
+model Settings {
+  id                    Int     @id
+  cpmStandardEstimateUsd Decimal(precision: 14, scale: 6) @default(1.2)
+  cpmProEstimateUsd     Decimal(precision: 14, scale: 6) @default(2.4)
+  revenueShareStandard  Decimal(precision: 6, scale: 4) @default(0.7)
+  revenueSharePro       Decimal(precision: 6, scale: 4) @default(0.75)
+  usdInrRate            Decimal(precision: 12, scale: 4) @default(83)
+  minWithdrawUsd        Decimal(precision: 14, scale: 6) @default(5)
+  holdDays              Int     @default(3)
+  perVisitorDailyViews  Int     @default(5)
+  perIpDailyViews       Int     @default(15)
+  userDailyViewLimit    Int     @default(200)
+  countdownSeconds      Int     @default(8)
+  updatedAt             temporal.UpdatedAt
+}
+
+model AdRevenue {
+  id          String   @id @onCreate(cuid(2))
+  day         Date     @unique
+  revenueUsd  Decimal(precision: 14, scale: 6)
+  distributed Boolean  @default(false)
+  enteredBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   temporal.UpdatedAt
+}
+
+model LedgerEntry {
+  id            String      @id @onCreate(cuid(2))
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  type          LedgerType
+  amountUsd     Decimal(precision: 14, scale: 6)
+  balanceAfterUsd Decimal(precision: 14, scale: 6)
+  pendingAfterUsd Decimal(precision: 14, scale: 6)
+  refType       String?
+  refId         String?
+  note          String?
+  createdAt     DateTime    @default(now())
+
+  @@index([userId, createdAt])
+  @@index([type, createdAt])
+}
+
+model Withdrawal {
+  id         String           @id @onCreate(cuid(2))
+  userId     String
+  user       User             @relation(fields: [userId], references: [id])
+  amountUsd  Decimal(precision: 14, scale: 6)
+  amountInr  Decimal(precision: 14, scale: 2)
+  rateUsdInr Decimal(precision: 12, scale: 4)
+  upiId      String
+  status     WithdrawalStatus @default(PENDING)
+  adminNote  String?
+  requestedAt DateTime         @default(now())
+  processedAt DateTime?
+
+  @@index([status, requestedAt])
+  @@index([userId, requestedAt])
+}
+
+model AbuseReport {
+  id             String          @id @onCreate(cuid(2))
+  linkId         String?
+  link           Link?           @relation(fields: [linkId], references: [id])
+  shortCode      String?
+  destination    String?
+  category       ReportCategory
+  details        String
+  reporterContact String?
+  status         ReportStatus    @default(OPEN)
+  adminNote      String?
+  createdAt      DateTime        @default(now())
+  resolvedAt     DateTime?
+
+  @@index([status, createdAt])
+}
