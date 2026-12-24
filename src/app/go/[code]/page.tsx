@@ -1,14 +1,3 @@
-/**
- * Ad page 1 — shown for Standard and Pro links.
- *
- * Rules enforced here:
- * - Monetag tags load ONLY on this page via next/script strategy="lazyOnload"
- * - Ad slot is clearly labelled "Advertisement"
- * - Countdown must complete before Continue fires
- * - Continue button is kept away from the ad slot (bottom of page, ad is top)
- * - Ad failure does not block Continue
- * - No click on an ad is ever required or rewarded
- */
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
@@ -31,17 +20,12 @@ export default async function AdPage1({ params }: Props) {
   if (!link) notFound();
   if (link.disabled) redirect(`/link-disabled?code=${code}`);
 
-  const jar = await cookies();
-  const visitorId = jar.get(VISITOR_COOKIE)?.value ?? "";
-
-  const settings = await db.orm.public.Settings.where({ id: 1 })
-    .select("countdownSeconds")
-    .first();
-  const countdown = settings?.countdownSeconds ?? 8;
-
-  // For Pro links, after page 1 Continue goes to page 2
-  const nextUrl =
-    link.plan === "PRO" ? `/go/${code}/2` : link.destination;
+  const jar        = await cookies();
+  const visitorId  = jar.get(VISITOR_COOKIE)?.value ?? "";
+  const settings   = await db.orm.public.Settings.where({ id: 1 })
+    .select("countdownSeconds").first();
+  const countdown  = settings?.countdownSeconds ?? 8;
+  const nextUrl    = link.plan === "PRO" ? `/go/${code}/2` : link.destination;
 
   return (
     <AdPageClient
@@ -54,8 +38,8 @@ export default async function AdPage1({ params }: Props) {
       pageNumber={1}
       countdown={countdown}
       title={link.title ?? undefined}
-      vignettTagUrl={process.env["NEXT_PUBLIC_MONETAG_VIGNETTE_TAG_URL"] ?? ""}
-      inPagePushTagUrl={process.env["NEXT_PUBLIC_MONETAG_IN_PAGE_PUSH_TAG_URL"] ?? ""}
+      monetagZoneId={process.env["NEXT_PUBLIC_MONETAG_ZONE_ID"] ?? ""}
+      monetagSdkId={process.env["NEXT_PUBLIC_MONETAG_SDK_ID"] ?? ""}
     />
   );
 }

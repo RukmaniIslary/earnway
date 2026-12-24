@@ -1,16 +1,17 @@
 "use client";
 
 /**
- * Ad page client component.
+ * Ad page client component — Monetag Telegram Mini App SDK.
  *
- * Layout order (top to bottom):
- *   1. Info strip — link title and "this is an ad-supported page" notice
- *   2. Advertisement label + ad slot (Monetag tags)
- *   3. Content section — original, useful copy relevant to the destination
- *   4. Countdown + Continue button — far from the ad slot
+ * Uses the Monetag TMA SDK (libtl.com/sdk.js) which is designed
+ * specifically for Telegram Mini Apps. The SDK is loaded once via
+ * next/script. The Continue button is kept far from the ad area.
  *
- * Continue fires /api/views/complete, then navigates to nextUrl.
- * If the API call fails the button still navigates — ads must never block access.
+ * Rules enforced:
+ * - Ad SDK loads ONLY on ad pages, never on dashboard/admin/login/legal
+ * - Countdown must complete before Continue is active
+ * - Continue never depends on an ad click or ad load success
+ * - Ad failure does not block access to the destination
  */
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
@@ -27,9 +28,16 @@ type Props = {
   pageNumber: 1 | 2;
   countdown: number;
   title?: string;
-  vignettTagUrl: string;
-  inPagePushTagUrl: string;
+  monetagZoneId: string;
+  monetagSdkId: string;
 };
+
+declare global {
+  interface Window {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    [key: string]: any;
+  }
+}
 
 export function AdPageClient({
   code,
@@ -41,13 +49,13 @@ export function AdPageClient({
   pageNumber,
   countdown: initialCountdown,
   title,
-  vignettTagUrl,
-  inPagePushTagUrl,
+  monetagZoneId,
+  monetagSdkId,
 }: Props) {
   const [remaining, setRemaining] = useState(initialCountdown);
-  const [ready, setReady] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const startedAt = useRef<number>(Date.now());
+  const [ready, setReady]         = useState(false);
+  const [loading, setLoading]     = useState(false);
+  const startedAt                 = useRef<number>(Date.now());
 
   useEffect(() => {
     startedAt.current = Date.now();
@@ -65,7 +73,7 @@ export function AdPageClient({
     if (!ready || loading) return;
     setLoading(true);
     const elapsed = Math.floor((Date.now() - startedAt.current) / 1000);
-    // Fire-and-forget — navigation happens regardless of outcome
+    // Fire-and-forget — navigation happens regardless
     fetch("/api/views/complete", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -78,96 +86,101 @@ export function AdPageClient({
     try { return new URL(destination).hostname; } catch { return destination; }
   })();
 
+  const hasSdk = !!monetagZoneId && !!monetagSdkId;
+
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col px-4 py-8 gap-6">
+    <div className="mx-auto flex w-full max-w-lg flex-col px-4 py-6 gap-5">
+
+      {/* Monetag TMA SDK — loads only on this page */}
+      {hasSdk ? (
+        <Script
+          src="//libtl.com/sdk.js"
+          data-zone={monetagZoneId}
+          data-sdk={monetagSdkId}
+          strategy="lazyOnload"
+        />
+      ) : null}
 
       {/* Info strip */}
       <div className="rounded-xl border bg-muted/40 p-4">
         <p className="text-xs text-muted-foreground">
-          You are being redirected to{" "}
+          Redirecting to{" "}
           <span className="font-medium text-foreground">{destHost}</span>
           {title ? ` — ${title}` : ""}
           {isPro ? ` (page ${pageNumber} of 2)` : ""}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          This is an ad-supported short link. Viewing the ad funds the publisher.
-          Continue is available after the countdown regardless of ad delivery.
+          This is an ad-supported short link. Continue is available after
+          the countdown regardless of ad delivery.
         </p>
       </div>
 
-      {/* Advertisement slot — clearly labelled, kept away from Continue */}
+      {/* Advertisement slot — clearly labelled */}
       <div className="rounded-xl border p-4">
         <p className="mb-3 text-xs font-medium uppercase tracking-widest text-muted-foreground">
           Advertisement
         </p>
-        <div className="min-h-[90px] flex items-center justify-center rounded-lg bg-muted/30">
-          {/* Monetag Vignette Banner */}
-          {vignettTagUrl ? (
-            <Script
-              src={vignettTagUrl}
-              strategy="lazyOnload"
-              data-zone={process.env["NEXT_PUBLIC_MONETAG_VIGNETTE_ZONE_ID"]}
-            />
+        <div className="min-h-[100px] flex items-center justify-center rounded-lg bg-muted/30">
+          {hasSdk ? (
+            <p className="text-xs text-muted-foreground">Ad loading</p>
           ) : (
             <p className="text-xs text-muted-foreground">
               Ad slot — configure Monetag zone in environment variables.
             </p>
           )}
-          {/* Monetag In-Page Push */}
-          {inPagePushTagUrl ? (
-            <Script
-              src={inPagePushTagUrl}
-              strategy="lazyOnload"
-              data-zone={process.env["NEXT_PUBLIC_MONETAG_IN_PAGE_PUSH_ZONE_ID"]}
-            />
-          ) : null}
         </div>
       </div>
 
-      {/* Original content — useful context between ad and Continue */}
+      {/* Useful content between ad and Continue */}
       <div className="rounded-xl border p-5">
         <h2 className="text-sm font-medium">About this link</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           You are about to visit{" "}
           <span className="font-medium text-foreground">{destHost}</span>.
-          Short links on Earnway pass through an ad page to help publishers earn
-          from their traffic. The destination is checked against Google Safe
-          Browsing before it goes live.
+          Short links on {" "}
+          <span className="font-medium text-foreground">Earnway</span>{" "}
+          pass through an ad page to help publishers earn from their traffic.
+          Every destination is checked against Google Safe Browsing.
         </p>
         <p className="mt-3 text-xs text-muted-foreground">
-          If you believe this link is harmful or misleading you can{" "}
+          If this link is harmful,{" "}
           <a href={`/report?link=${code}`} className="underline">
-            report it
+            report it here
           </a>
           .
         </p>
       </div>
 
-      {/* Countdown + Continue — at the bottom, away from the ad slot */}
+      {/* Countdown + Continue — at the bottom, away from ads */}
       <div className="flex flex-col items-center gap-4 rounded-xl border bg-card p-6">
         {!ready ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Clock className="size-4 shrink-0" />
             <span>
-              Continue available in{" "}
+              Continue in{" "}
               <span className="tabular-nums font-semibold text-foreground">
                 {remaining}s
               </span>
             </span>
           </div>
         ) : null}
+
         <Button
           size="lg"
           className="w-full max-w-xs"
           disabled={!ready || loading}
           onClick={handleContinue}
         >
-          {loading ? "Redirecting" : ready ? "Continue to destination" : `Wait ${remaining}s`}
+          {loading
+            ? "Redirecting"
+            : ready
+              ? "Continue to destination"
+              : `Wait ${remaining}s`}
           <ArrowRight className="size-4" />
         </Button>
+
         <p className="text-xs text-muted-foreground">
-          You will be taken to{" "}
-          <span className="font-medium">{destHost}</span>
+          Destination: <span className="font-medium">{destHost}</span>
         </p>
       </div>
     </div>
