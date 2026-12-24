@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
-import { Send } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { appName, defaultRates } from "@/lib/site";
+import { TelegramLoginButton } from "@/components/telegram-login-button";
 import { formatUsd } from "@/lib/money";
+import { appName, defaultRates, telegramBotUsername } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Sign in" };
 
 export default function LoginPage() {
+  const botUsername =
+    telegramBotUsername || process.env["TELEGRAM_BOT_USERNAME"] || "";
+
   return (
     <div className="surface-tint min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-4 py-16">
       <div className="w-full max-w-sm">
@@ -22,15 +24,16 @@ export default function LoginPage() {
             Monetize your Telegram traffic
           </p>
 
-          {/* Telegram button — wired up in Stage 2 */}
-          <Button
-            variant="outline"
-            className="mt-6 w-full"
-            disabled
-          >
-            <Send className="size-4" />
-            Continue with Telegram
-          </Button>
+          {/* Live Telegram Login Widget */}
+          <div className="mt-6">
+            {botUsername ? (
+              <TelegramLoginButton botUsername={botUsername} />
+            ) : (
+              <p className="rounded-md border bg-muted/40 p-3 text-center text-sm text-muted-foreground">
+                Set <code>TELEGRAM_BOT_USERNAME</code> to enable sign-in.
+              </p>
+            )}
+          </div>
 
           {/* Plan preview */}
           <div className="mt-6 grid gap-3">
@@ -38,8 +41,12 @@ export default function LoginPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium">Plan 1: Standard</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">1 ad display</p>
-                  <p className="text-xs text-muted-foreground">5 views per visitor per day</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    1 ad display
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    5 views per visitor per day
+                  </p>
                 </div>
                 <span className="text-sm font-semibold text-primary tabular-nums">
                   {formatUsd(defaultRates.standardCpmEstimateUsd)} CPM*
@@ -50,8 +57,12 @@ export default function LoginPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium">Plan 2: Pro</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">2 ad displays</p>
-                  <p className="text-xs text-muted-foreground">4 views per visitor per day</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    2 ad displays
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    4 views per visitor per day
+                  </p>
                 </div>
                 <span className="text-sm font-semibold text-primary tabular-nums">
                   {formatUsd(defaultRates.proCpmEstimateUsd)} CPM*
