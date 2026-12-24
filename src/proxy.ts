@@ -1,17 +1,20 @@
 /**
- * Proxy middleware — route guards.
+ * Proxy middleware — route guards and domain restriction.
  *
- * Runs in the Edge runtime so we cannot use node:crypto.
- * We use the Web Crypto API (SubtleCrypto) instead.
+ * Runs in the Edge runtime (no node:crypto — uses Web Crypto API).
  *
- * /dashboard and /dashboard/* require an authenticated user.
- * /admin and /admin/* require role === ADMIN.
- * /login redirects to /dashboard if already signed in.
+ * Domain rules:
+ * - /admin and /admin/* are only accessible from ADMIN_DOMAIN
+ *   (e.g. admin.earnway.site). Requests from any other host get a 404.
+ * - If ADMIN_DOMAIN is not set, the check is skipped (dev fallback).
  *
- * Full session validation (DB lookup) cannot run in the Edge runtime,
- * so the middleware only checks that the cookie is present and the
- * HMAC signature is structurally valid. The actual DB-backed session
- * check happens inside each protected layout via getSessionUser().
+ * Auth rules:
+ * - /dashboard/* requires a valid session cookie.
+ * - /admin/* requires a valid session cookie AND the correct host.
+ * - /login redirects to /dashboard if already signed in.
+ *
+ * Full session validation (DB lookup) runs inside each layout via
+ * getSessionUser(). The proxy only checks the HMAC signature.
  */
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -37,7 +40,6 @@ async function cookieLooksValid(raw: string, secret: string): Promise<boolean> {
   if (dot === -1) return false;
   const id = raw.slice(0, dot);
   const mac = raw.slice(dot + 1);
-
   try {
     const enc = new TextEncoder();
     const key = await crypto.subtle.importKey(
@@ -51,7 +53,6 @@ async function cookieLooksValid(raw: string, secret: string): Promise<boolean> {
     const expected = Array.from(new Uint8Array(sigBuf))
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
-
     return timingSafeEqual(hexToBytes(mac), hexToBytes(expected));
   } catch {
     return false;
@@ -59,23 +60,41 @@ async function cookieLooksValid(raw: string, secret: string): Promise<boolean> {
 }
 
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-  const secret = process.env["SESSION_SECRET"] ?? "";
-  const raw = request.cookies.get(COOKIE_NAME)?.value ?? "";
+  const { pathname, hostname } = request.nextUrl;
+  const secret      = process.env["SESSION_SECRET"] ?? "";
+  const adminDomain = process.env["ADMIN_DOMAIN"] ?? "";
+  const raw         = request.cookies.get(COOKIE_NAME)?.value ?? "";
+
+  // --- Domain restriction for /admin ---
+  if (pathname.startsWith("/admin")) {
+    if (adminDomain && hostname !== adminDomain) {
+      // Return a plain 404 — do not reveal that an admin panel exists
+      return new NextResponse(null, { status: 404 });
+    }
+  }
+
   const hasValidCookie =
     !!raw && !!secret && (await cookieLooksValid(raw, secret));
 
-  // Redirect already-authenticated users away from /login
+  // Redirect authenticated users away from /login
   if (pathname === "/login" && hasValidCookie) {
+    // If accessed from the admin domain, redirect to /admin
+    if (adminDomain && hostname === adminDomain) {
+      return NextResponse.redirect(new URL("/admin", request.url));
+    }
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
-  // Protect /dashboard and /admin
+  // Protect /dashboard and /admin — redirect to login if no valid cookie
   if (
     (pathname.startsWith("/dashboard") || pathname.startsWith("/admin")) &&
     !hasValidCookie
   ) {
-    const loginUrl = new URL("/login", request.url);
+    // Build the login URL on the correct domain
+    const loginBase = adminDomain && pathname.startsWith("/admin")
+      ? `https://${adminDomain}`
+      : new URL("/", request.url).origin;
+    const loginUrl = new URL("/login", loginBase);
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
   }
