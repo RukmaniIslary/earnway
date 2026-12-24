@@ -8,7 +8,10 @@ export const metadata: Metadata = { title: "Sign in" };
 
 export default function LoginPage() {
   const botUsername =
-    telegramBotUsername || process.env["TELEGRAM_BOT_USERNAME"] || "";
+    process.env["NEXT_PUBLIC_TELEGRAM_BOT_USERNAME"] ||
+    process.env["TELEGRAM_BOT_USERNAME"] ||
+    telegramBotUsername ||
+    "";
 
   return (
     <div className="surface-tint min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-4 py-16">

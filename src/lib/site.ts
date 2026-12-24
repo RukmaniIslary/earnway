@@ -2,7 +2,7 @@ export const appName = process.env.NEXT_PUBLIC_APP_NAME ?? "Earnway";
 
 export const supportEmail = process.env.SUPPORT_EMAIL ?? "support@example.com";
 
-export const telegramBotUsername = process.env.TELEGRAM_BOT_USERNAME ?? "";
+export const telegramBotUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? "";
 
 export const publicNav = [
   { href: "/how-it-works", label: "How it works" },
