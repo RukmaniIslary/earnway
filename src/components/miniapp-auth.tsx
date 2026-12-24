@@ -3,13 +3,13 @@
 /**
  * MiniAppAuth — mounts once in the root layout.
  *
- * When the page loads inside Telegram (window.Telegram.WebApp is present
- * and initData is non-empty), it immediately POSTs initData to
- * /api/auth/miniapp.  If the response says ok, it redirects to the app.
- * If the user is already on /app or /admin (already authenticated), it
- * does nothing.
+ * When inside Telegram WebApp:
+ * - Calls twa.ready() and twa.expand() immediately
+ * - If already on /app or /admin, does nothing (already authenticated)
+ * - Otherwise sends initData to /api/auth/miniapp and redirects
  *
- * This runs before any user interaction — zero clicks required.
+ * The login page has its own Mini App detection that shows a loading
+ * screen instead of the widget — this component handles all other pages.
  */
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -19,15 +19,6 @@ declare global {
     Telegram?: {
       WebApp?: {
         initData: string;
-        initDataUnsafe: {
-          user?: {
-            id: number;
-            first_name: string;
-            last_name?: string;
-            username?: string;
-            photo_url?: string;
-          };
-        };
         ready: () => void;
         expand: () => void;
       };
@@ -43,14 +34,16 @@ export function MiniAppAuth() {
     const twa = window.Telegram?.WebApp;
     if (!twa || !twa.initData) return;
 
-    // Tell Telegram the app is ready and expand to full height
     twa.ready();
     twa.expand();
 
-    // Already on a protected page — session cookie exists, no need to re-auth
+    // Already authenticated — stay put
     if (pathname.startsWith("/app") || pathname.startsWith("/admin")) return;
 
-    // Already on login — let the auto-login proceed silently
+    // Login page handles its own Mini App auth — skip here
+    if (pathname === "/login") return;
+
+    // Any other page inside Telegram — redirect to app
     void (async () => {
       try {
         const res  = await fetch("/api/auth/miniapp", {
@@ -63,7 +56,7 @@ export function MiniAppAuth() {
           router.replace(data.redirectTo);
         }
       } catch {
-        // Silent fail — user falls back to the normal login widget
+        // Silent fail
       }
     })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
