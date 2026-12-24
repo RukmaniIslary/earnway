@@ -95,6 +95,6 @@ export async function POST(request: Request) {
   const jar = await cookies();
   jar.set(sessionCookieOptions(token));
 
-  const redirectTo = user.role === "ADMIN" ? "/admin" : "/dashboard";
+  const redirectTo = user.role === "ADMIN" ? "/admin" : "/app";
   return NextResponse.json({ ok: true, redirectTo });
 }

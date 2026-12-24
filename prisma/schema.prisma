@@ -74,6 +74,10 @@ model User {
   balanceUsd      Decimal(precision: 14, scale: 6) @default(0)
   pendingUsd      Decimal(precision: 14, scale: 6) @default(0)
   lifetimeUsd     Decimal(precision: 14, scale: 6) @default(0)
+  savedUpiId      String?
+  trafficSource   String?
+  platformLink    String?
+  contactInfo     String?
   createdAt       DateTime @default(now())
   updatedAt       temporal.UpdatedAt
 

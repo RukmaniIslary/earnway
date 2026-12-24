@@ -76,24 +76,24 @@ export async function proxy(request: NextRequest) {
   const hasValidCookie =
     !!raw && !!secret && (await cookieLooksValid(raw, secret));
 
-  // Redirect authenticated users away from /login
   if (pathname === "/login" && hasValidCookie) {
-    // If accessed from the admin domain, redirect to /admin
     if (adminDomain && hostname === adminDomain) {
       return NextResponse.redirect(new URL("/admin", request.url));
     }
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return NextResponse.redirect(new URL("/app", request.url));
   }
 
-  // Protect /dashboard and /admin — redirect to login if no valid cookie
+  // Protect /dashboard, /app and /admin
   if (
-    (pathname.startsWith("/dashboard") || pathname.startsWith("/admin")) &&
+    (pathname.startsWith("/dashboard") ||
+      pathname.startsWith("/app") ||
+      pathname.startsWith("/admin")) &&
     !hasValidCookie
   ) {
-    // Build the login URL on the correct domain
-    const loginBase = adminDomain && pathname.startsWith("/admin")
-      ? `https://${adminDomain}`
-      : new URL("/", request.url).origin;
+    const loginBase =
+      adminDomain && pathname.startsWith("/admin")
+        ? `https://${adminDomain}`
+        : new URL("/", request.url).origin;
     const loginUrl = new URL("/login", loginBase);
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
@@ -103,5 +103,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/login", "/dashboard/:path*", "/admin/:path*"],
+  matcher: ["/login", "/app/:path*", "/dashboard/:path*", "/admin/:path*"],
 };

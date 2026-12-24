@@ -1087,6 +1087,13 @@
                   "kind": "scalar"
                 }
               },
+              "contactInfo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -1147,6 +1154,13 @@
                   "kind": "scalar"
                 }
               },
+              "platformLink": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "role": {
                 "nullable": false,
                 "type": {
@@ -1160,8 +1174,22 @@
                   "plane": "domain"
                 }
               },
+              "savedUpiId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "telegramId": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "trafficSource": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -1258,6 +1286,9 @@
                 "banned": {
                   "column": "banned"
                 },
+                "contactInfo": {
+                  "column": "contactInfo"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -1279,11 +1310,20 @@
                 "photoUrl": {
                   "column": "photoUrl"
                 },
+                "platformLink": {
+                  "column": "platformLink"
+                },
                 "role": {
                   "column": "role"
                 },
+                "savedUpiId": {
+                  "column": "savedUpiId"
+                },
                 "telegramId": {
                   "column": "telegramId"
+                },
+                "trafficSource": {
+                  "column": "trafficSource"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -2362,6 +2402,11 @@
                   },
                   "nullable": false
                 },
+                "contactInfo": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -2420,6 +2465,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "platformLink": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "role": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -2435,10 +2485,20 @@
                     "plane": "storage"
                   }
                 },
+                "savedUpiId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "telegramId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "trafficSource": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -2844,7 +2904,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "961bd1dd043d9fb67776e43abcd3989fa8229d9ecf1029a4c569fe29a5a87232"
+    "storageHash": "c203915882ba234b38a924db0e736da730973e1104c10c04b4d83a76eda6c1c7"
   },
   "execution": {
     "executionHash": "aa608f38d3183672156d4a0be1cc33e1e70980ce88c75d0ac7461ca6ad00eb4b",

@@ -103,7 +103,7 @@ export async function getSessionUser() {
 
   const user = await db.orm.public.User
     .where({ id: session.userId })
-    .select("id", "telegramId", "username", "firstName", "lastName", "photoUrl", "role", "banned", "balanceUsd", "pendingUsd")
+    .select("id", "telegramId", "username", "firstName", "lastName", "photoUrl", "role", "banned", "balanceUsd", "pendingUsd", "lifetimeUsd", "savedUpiId", "trafficSource", "platformLink", "contactInfo")
     .first();
 
   if (!user || user.banned) return null;

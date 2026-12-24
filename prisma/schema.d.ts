@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'961bd1dd043d9fb67776e43abcd3989fa8229d9ecf1029a4c569fe29a5a87232'>;
+  StorageHashBase<'c203915882ba234b38a924db0e736da730973e1104c10c04b4d83a76eda6c1c7'>;
 export type ExecutionHash =
   ExecutionHashBase<'aa608f38d3183672156d4a0be1cc33e1e70980ce88c75d0ac7461ca6ad00eb4b'>;
 export type ProfileHash =
@@ -555,6 +555,7 @@ export namespace Models {
     balanceUsd: FieldOutputTypes['public']['User']['balanceUsd'];
     banReason: FieldOutputTypes['public']['User']['banReason'];
     banned: FieldOutputTypes['public']['User']['banned'];
+    contactInfo: FieldOutputTypes['public']['User']['contactInfo'];
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
     firstName: FieldOutputTypes['public']['User']['firstName'];
     id: FieldOutputTypes['public']['User']['id'];
@@ -562,8 +563,11 @@ export namespace Models {
     lifetimeUsd: FieldOutputTypes['public']['User']['lifetimeUsd'];
     pendingUsd: FieldOutputTypes['public']['User']['pendingUsd'];
     photoUrl: FieldOutputTypes['public']['User']['photoUrl'];
+    platformLink: FieldOutputTypes['public']['User']['platformLink'];
     role: FieldOutputTypes['public']['User']['role'];
+    savedUpiId: FieldOutputTypes['public']['User']['savedUpiId'];
     telegramId: FieldOutputTypes['public']['User']['telegramId'];
+    trafficSource: FieldOutputTypes['public']['User']['trafficSource'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
     username: FieldOutputTypes['public']['User']['username'];
     ledger: public_LedgerEntry[];
@@ -1255,6 +1259,12 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly contactInfo: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -1309,6 +1319,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly platformLink: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly role: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1319,10 +1335,22 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly savedUpiId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly telegramId: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly trafficSource: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly updatedAt: {
@@ -2168,6 +2196,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
+              readonly contactInfo: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -2208,12 +2240,24 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly platformLink: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly role: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly savedUpiId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly telegramId: {
                 readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly trafficSource: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly updatedAt: {
@@ -2279,6 +2323,7 @@ type ContractBase = Omit<
                 readonly balanceUsd: { readonly column: 'balanceUsd' };
                 readonly banReason: { readonly column: 'banReason' };
                 readonly banned: { readonly column: 'banned' };
+                readonly contactInfo: { readonly column: 'contactInfo' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly firstName: { readonly column: 'firstName' };
                 readonly id: { readonly column: 'id' };
@@ -2286,8 +2331,11 @@ type ContractBase = Omit<
                 readonly lifetimeUsd: { readonly column: 'lifetimeUsd' };
                 readonly pendingUsd: { readonly column: 'pendingUsd' };
                 readonly photoUrl: { readonly column: 'photoUrl' };
+                readonly platformLink: { readonly column: 'platformLink' };
                 readonly role: { readonly column: 'role' };
+                readonly savedUpiId: { readonly column: 'savedUpiId' };
                 readonly telegramId: { readonly column: 'telegramId' };
+                readonly trafficSource: { readonly column: 'trafficSource' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly username: { readonly column: 'username' };
               };
