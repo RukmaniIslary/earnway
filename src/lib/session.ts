@@ -129,7 +129,21 @@ export async function deleteSession(): Promise<void> {
   await db.orm.public.Session.where({ tokenHash }).deleteFirst();
 }
 
+function cookieDomain(): string | undefined {
+  const appUrl = process.env["NEXT_PUBLIC_APP_URL"] ?? "";
+  try {
+    const host = new URL(appUrl).hostname;
+    // Share cookie across subdomains (e.g. earnway.site and admin.earnway.site)
+    // Only set domain when it is a real domain, not localhost
+    if (host && host !== "localhost" && !host.includes("127.0.0.1")) {
+      return `.${host.replace(/^www\./, "")}`;
+    }
+  } catch { /* ignore */ }
+  return undefined;
+}
+
 export function sessionCookieOptions(token: string) {
+  const domain = cookieDomain();
   return {
     name: COOKIE_NAME,
     value: token,
@@ -138,10 +152,12 @@ export function sessionCookieOptions(token: string) {
     sameSite: "lax" as const,
     path: "/",
     maxAge: SESSION_DAYS * 24 * 60 * 60,
+    ...(domain ? { domain } : {}),
   };
 }
 
 export function clearCookieOptions() {
+  const domain = cookieDomain();
   return {
     name: COOKIE_NAME,
     value: "",
@@ -150,5 +166,6 @@ export function clearCookieOptions() {
     sameSite: "lax" as const,
     path: "/",
     maxAge: 0,
+    ...(domain ? { domain } : {}),
   };
 }

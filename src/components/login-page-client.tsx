@@ -26,10 +26,9 @@ export function LoginPageClient({ botUsername }: Props) {
     const twa = window.Telegram?.WebApp;
 
     if (twa && twa.initData) {
-      // Inside Telegram Mini App — auto-login immediately
-      setMode("miniapp");
       twa.ready();
       twa.expand();
+      setTimeout(() => setMode("miniapp"), 0);
 
       void (async () => {
         try {
@@ -57,7 +56,7 @@ export function LoginPageClient({ botUsername }: Props) {
       })();
     } else {
       // Normal browser — show the widget
-      setMode("widget");
+      setTimeout(() => setMode("widget"), 0);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

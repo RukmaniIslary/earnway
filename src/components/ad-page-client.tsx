@@ -57,7 +57,7 @@ export function AdPageClient({
   const [remaining,   setRemaining]   = useState(initialCountdown);
   const [countdownDone, setCountdownDone] = useState(initialCountdown <= 0);
   const [continuing,  setContinuing]  = useState(false);
-  const startedAt = useRef<number>(Date.now());
+  const startedAt = useRef<number>(0);
   const timerRef  = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const totalSteps = isPro ? 2 : 1;
@@ -89,8 +89,11 @@ export function AdPageClient({
   // No SDK — start countdown immediately on mount
   useEffect(() => {
     if (hasSdk) return;
-    startCountdown();
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+    const t = setTimeout(() => { startCountdown(); }, 0);
+    return () => {
+      clearTimeout(t);
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

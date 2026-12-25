@@ -111,12 +111,13 @@ export function AppShell({ user, links, withdrawals, ledger, settings, appUrl }:
           </p>
         </div>
         {user.role === "ADMIN" && (
-          <a
-            href="/admin"
+          <button
+            type="button"
             className="rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary"
+            onClick={() => { window.location.assign("/admin"); }}
           >
             Admin
-          </a>
+          </button>
         )}
       </div>
 
