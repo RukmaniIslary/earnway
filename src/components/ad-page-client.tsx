@@ -4,17 +4,13 @@
  * Ad page — Monetag Rewarded Interstitial for Telegram Mini Apps.
  *
  * Flow:
- * 1. User arrives at /go/[code]
- * 2. Page shows a "Watch Ad" button with a lock icon and step indicator
- * 3. User taps "Watch Ad" — Monetag SDK fires, full-screen ad plays
- * 4. After the ad (or if it fails), Continue becomes active
- * 5. User taps Continue — destination opens
+ * 1. User arrives — sees lock icon and "Watch Ad" button
+ * 2. User taps "Watch Ad" — Monetag 15s ad plays AND countdown runs in parallel
+ * 3. Continue unlocks when BOTH ad finishes AND countdown reaches zero
+ *    (whichever takes longer — no double-waiting)
+ * 4. User taps Continue → destination opens
  *
- * Rules:
- * - SDK loads only on this page (never on /app, /admin, /login, /dashboard)
- * - Continue is NEVER gated on an ad click — it activates after countdown
- *   regardless of whether the ad loaded or was closed
- * - No fake buttons, no forced popups, no auto-redirects
+ * Continue always unlocks after countdown regardless of ad outcome.
  */
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
@@ -55,72 +51,66 @@ export function AdPageClient({
   monetagZoneId,
   monetagSdkId,
 }: Props) {
-  const [adWatched,  setAdWatched]  = useState(false);
-  const [adLoading,  setAdLoading]  = useState(false);
-  const [remaining,  setRemaining]  = useState(initialCountdown);
-  const [ready,      setReady]      = useState(initialCountdown <= 0);
-  const [continuing, setContinuing] = useState(false);
+  const [adWatched,   setAdWatched]   = useState(false);
+  const [adStarted,   setAdStarted]   = useState(false);
+  const [adLoading,   setAdLoading]   = useState(false);
+  const [remaining,   setRemaining]   = useState(initialCountdown);
+  const [countdownDone, setCountdownDone] = useState(initialCountdown <= 0);
+  const [continuing,  setContinuing]  = useState(false);
   const startedAt = useRef<number>(Date.now());
   const timerRef  = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const totalSteps = isPro ? 2 : 1;
   const hasSdk     = !!monetagZoneId && !!monetagSdkId;
 
-  // Start countdown only after ad is watched (or if no SDK)
-  useEffect(() => {
-    if (!adWatched && hasSdk) return;
-    // No SDK or ad already watched — start countdown
+  // Ready when BOTH ad watched AND countdown done
+  // If no SDK — ready when countdown done
+  const ready = hasSdk
+    ? adWatched && countdownDone
+    : countdownDone;
+
+  // Start countdown as soon as Watch Ad is tapped (or immediately if no SDK)
+  function startCountdown() {
+    if (timerRef.current) return; // already running
     startedAt.current = Date.now();
-    if (initialCountdown <= 0) { setReady(true); return; }
+    if (initialCountdown <= 0) { setCountdownDone(true); return; }
     timerRef.current = setInterval(() => {
       setRemaining((r) => {
         if (r <= 1) {
           if (timerRef.current) clearInterval(timerRef.current);
-          setReady(true);
+          setCountdownDone(true);
           return 0;
         }
         return r - 1;
       });
     }, 1000);
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adWatched]);
+  }
 
-  // If no SDK, start countdown immediately
+  // No SDK — start countdown immediately on mount
   useEffect(() => {
     if (hasSdk) return;
-    startedAt.current = Date.now();
-    if (initialCountdown <= 0) { setReady(true); return; }
-    timerRef.current = setInterval(() => {
-      setRemaining((r) => {
-        if (r <= 1) {
-          if (timerRef.current) clearInterval(timerRef.current);
-          setReady(true);
-          return 0;
-        }
-        return r - 1;
-      });
-    }, 1000);
+    startCountdown();
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function watchAd() {
-    if (adLoading || adWatched) return;
+    if (adLoading || adStarted) return;
     setAdLoading(true);
+    setAdStarted(true);
 
-    // Call the Monetag SDK show function
+    // Start countdown in parallel with the ad
+    startCountdown();
+
     const showFn = window[monetagSdkId];
     if (typeof showFn === "function") {
       try {
         const result = showFn();
-        // SDK returns a promise — wait for it, then unlock
         if (result && typeof result.then === "function") {
           result
             .then(() => { setAdWatched(true); setAdLoading(false); })
             .catch(() => { setAdWatched(true); setAdLoading(false); });
         } else {
-          // Synchronous or no return — treat as done
           setTimeout(() => { setAdWatched(true); setAdLoading(false); }, 500);
         }
       } catch {
@@ -128,7 +118,7 @@ export function AdPageClient({
         setAdLoading(false);
       }
     } else {
-      // SDK not loaded yet — unlock anyway after short delay
+      // SDK not ready — treat ad as done after 1s, countdown still runs
       setTimeout(() => { setAdWatched(true); setAdLoading(false); }, 1000);
     }
   }
@@ -153,7 +143,7 @@ export function AdPageClient({
   return (
     <div className="surface-tint flex min-h-[100dvh] flex-col items-center justify-center px-4 py-8">
 
-      {/* Monetag TMA SDK */}
+      {/* Monetag TMA SDK — loads only on this page */}
       {hasSdk ? (
         <Script
           src="//libtl.com/sdk.js"
@@ -164,21 +154,21 @@ export function AdPageClient({
       ) : null}
 
       <div className="w-full max-w-sm">
-        {/* Card */}
         <div className="rounded-2xl border bg-card shadow-sm overflow-hidden">
 
           {/* Header */}
           <div className="p-6 text-center border-b">
-            <div className="flex items-center justify-center gap-2 text-primary font-semibold text-lg">
-              <span>Start Earning Money</span>
-            </div>
+            <p className="text-primary font-semibold text-lg">
+              Start Earning Money
+            </p>
             {title ? (
               <p className="mt-1 text-sm text-muted-foreground">{title}</p>
             ) : null}
           </div>
 
-          {/* Lock / Unlock icon */}
           <div className="flex flex-col items-center py-8 px-6 gap-6">
+
+            {/* Lock / Unlock */}
             <div className="rounded-full border-4 border-primary/20 p-5">
               {ready ? (
                 <Unlock className="size-10 text-primary" />
@@ -187,34 +177,39 @@ export function AdPageClient({
               )}
             </div>
 
-            {/* Step indicator */}
+            {/* Step */}
             <p className="text-sm text-muted-foreground">
               Step {pageNumber} of {totalSteps}
             </p>
 
-            {/* Watch Ad button — only shown when SDK is available and ad not yet watched */}
-            {hasSdk && !adWatched ? (
+            {/* Countdown — shows once ad started or no SDK */}
+            {(adStarted || !hasSdk) && !countdownDone ? (
+              <div className="text-center">
+                <span className="text-4xl font-bold tabular-nums text-primary">
+                  {String(Math.floor(remaining / 60)).padStart(2, "0")}:
+                  {String(remaining % 60).padStart(2, "0")}
+                </span>
+                {hasSdk && !adWatched ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Ad playing
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* Watch Ad — shown before ad starts */}
+            {hasSdk && !adStarted ? (
               <Button
                 size="lg"
                 className="w-full"
                 disabled={adLoading}
                 onClick={watchAd}
               >
-                {adLoading ? "Loading ad" : `Watch Ad (${pageNumber}/${totalSteps})`}
+                {adLoading ? "Loading" : `Watch Ad (${pageNumber}/${totalSteps})`}
               </Button>
             ) : null}
 
-            {/* Countdown shown after ad watched (or immediately if no SDK) */}
-            {(adWatched || !hasSdk) && !ready ? (
-              <div className="text-center">
-                <span className="text-4xl font-bold tabular-nums text-primary">
-                  {String(Math.floor(remaining / 60)).padStart(2, "0")}:
-                  {String(remaining % 60).padStart(2, "0")}
-                </span>
-              </div>
-            ) : null}
-
-            {/* Continue button */}
+            {/* Continue */}
             <Button
               size="lg"
               className="w-full"
@@ -226,19 +221,15 @@ export function AdPageClient({
             </Button>
 
             <p className="text-xs text-muted-foreground">
-              Destination: <span className="font-medium">{destHost}</span>
+              Going to: <span className="font-medium">{destHost}</span>
             </p>
           </div>
         </div>
 
-        {/* Footer */}
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          Secured by{" "}
-          <span className="font-medium">Earnway</span>
+          Secured by <span className="font-medium">Earnway</span>
           {" · "}
-          <a href={`/report?link=${code}`} className="underline">
-            Report link
-          </a>
+          <a href={`/report?link=${code}`} className="underline">Report link</a>
         </p>
       </div>
     </div>
