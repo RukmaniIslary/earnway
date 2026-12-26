@@ -222,10 +222,6 @@ export function AdPageClient({
               {continuing ? "Opening" : "Continue"}
               <ArrowRight className="size-4" />
             </Button>
-
-            <p className="text-xs text-muted-foreground">
-              Going to: <span className="font-medium">{destHost}</span>
-            </p>
           </div>
         </div>
 
