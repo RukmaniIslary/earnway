@@ -147,7 +147,7 @@ export function AppTabProfile({ user }: { user: AppUser }) {
         className="text-xs text-muted-foreground underline text-center"
         onClick={async () => {
           await fetch("/api/auth/signout", { method: "POST" });
-          window.location.href = "/login";
+          window.location.assign("/login");
         }}
       >
         Sign out

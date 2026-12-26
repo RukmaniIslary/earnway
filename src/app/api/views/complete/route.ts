@@ -69,7 +69,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
-  const { linkId, visitorId, elapsed, pageNumber: _pageNumber } = parsed.data;
+  const { linkId, visitorId, elapsed } = parsed.data;
 
   const [settings, link] = await Promise.all([
     db.orm.public.Settings.where({ id: 1 }).first(),

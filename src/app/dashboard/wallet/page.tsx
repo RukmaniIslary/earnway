@@ -1,12 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { WalletClient } from "@/components/wallet-client";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";

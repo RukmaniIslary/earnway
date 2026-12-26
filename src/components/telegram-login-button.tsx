@@ -1,6 +1,5 @@
 "use client";
 
-import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
