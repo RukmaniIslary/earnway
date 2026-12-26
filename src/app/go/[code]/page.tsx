@@ -37,7 +37,6 @@ export default async function AdPage1({ params }: Props) {
       isPro={link.plan === "PRO"}
       pageNumber={1}
       countdown={countdown}
-      title={link.title ?? undefined}
       monetagZoneId={process.env["NEXT_PUBLIC_MONETAG_ZONE_ID"] ?? ""}
       monetagSdkId={process.env["NEXT_PUBLIC_MONETAG_SDK_ID"] ?? ""}
     />

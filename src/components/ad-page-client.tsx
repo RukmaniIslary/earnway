@@ -26,7 +26,6 @@ type Props = {
   isPro: boolean;
   pageNumber: 1 | 2;
   countdown: number;
-  title?: string;
   monetagZoneId: string;
   monetagSdkId: string;
 };
@@ -47,7 +46,6 @@ export function AdPageClient({
   isPro,
   pageNumber,
   countdown: initialCountdown,
-  title,
   monetagZoneId,
   monetagSdkId,
 }: Props) {
@@ -162,11 +160,8 @@ export function AdPageClient({
           {/* Header */}
           <div className="p-6 text-center border-b">
             <p className="text-primary font-semibold text-lg">
-              Start Earning Money
+              Please wait
             </p>
-            {title ? (
-              <p className="mt-1 text-sm text-muted-foreground">{title}</p>
-            ) : null}
           </div>
 
           <div className="flex flex-col items-center py-8 px-6 gap-6">
@@ -180,9 +175,9 @@ export function AdPageClient({
               )}
             </div>
 
-            {/* Step */}
+            {/* Step — only shows page number, not total so Pro isn't revealed */}
             <p className="text-sm text-muted-foreground">
-              Step {pageNumber} of {totalSteps}
+              Step {pageNumber}
             </p>
 
             {/* Countdown — shows once ad started or no SDK */}
@@ -228,7 +223,7 @@ export function AdPageClient({
         <p className="mt-4 text-center text-xs text-muted-foreground">
           Secured by <span className="font-medium">Earnway</span>
           {" · "}
-          <a href={`/report?link=${code}`} className="underline">Report link</a>
+          <a href="/report" className="underline">Report</a>
         </p>
       </div>
     </div>
