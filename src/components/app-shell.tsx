@@ -114,7 +114,10 @@ export function AppShell({ user, links, withdrawals, ledger, settings, appUrl }:
           <button
             type="button"
             className="rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary"
-            onClick={() => { window.location.assign("/admin"); }}
+            onClick={() => {
+              const adminDomain = process.env["NEXT_PUBLIC_ADMIN_DOMAIN"] || "admin.earnway.site";
+              window.location.assign(`https://${adminDomain}/admin`);
+            }}
           >
             Admin
           </button>
